@@ -1,0 +1,272 @@
+// base_url/2/tetris/lib/tetris_game.dart
+import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '/src/board.dart';
+import '/src/game.dart';
+
+// Класс отрисовки игрового поля
+class _GamePainter extends CustomPainter {
+  // Игровое поле
+  final List<List<int>> board;
+  // Размер блока
+  final double blockSize;
+
+  _GamePainter(this.board, this.blockSize);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint();
+
+    for (int i = 0; i < board.length; i++) {
+      for (int j = 0; j < board[i].length; j++) {
+        Rect rect = Rect.fromLTWH(
+          j * blockSize,
+          i * blockSize,
+          blockSize,
+          blockSize,
+        );
+        switch (board[i][j]) {
+          // Отрисовка пустых клеток поля
+          case Board.posFree:
+            paint.color = Colors.black;
+          // Отрисовка блоков и заполненных клеток поля
+          case Board.posFilled:
+            paint.color = Colors.white;
+          // Отрисовка границ поля
+          case Board.posBoarder:
+            paint.color = Colors.red;
+        }
+        canvas.drawRect(rect, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+}
+
+// Класс отрисовки следующей фигуры
+class _NextBlockPainter extends CustomPainter {
+  final List<List<int>> matrix;
+  final double block;
+
+  _NextBlockPainter(this.matrix, this.block);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = Colors.red;
+    for (int i = 0; i < matrix.length; i++) {
+      for (int j = 0; j < matrix[i].length; j++) {
+        if (matrix[i][j] != 0) {
+          canvas.drawRect(
+            Rect.fromLTWH(j * block, i * block, block, block),
+            paint,
+          );
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_) => true;
+}
+
+class TetrisGame extends StatefulWidget {
+  const TetrisGame({super.key});
+
+  @override
+  State<TetrisGame> createState() => _TetrisGameState();
+}
+
+class _TetrisGameState extends State<TetrisGame> {
+  late Game game;
+
+  // Метод для отображения диалогового окна при завершении игры
+  // Принимает параметр scores в виде строки, содержащий набранные очки
+  void _showGameOverDialog(String scores) {
+    // Проверяем, что виджет все еще находится в дереве виджетов
+    // Если виджет удален, прерываем выполнение метода
+    if (!mounted) return;
+
+    // Планируем показ диалога на следующий кадр отрисовки.
+    // Это гарантирует, что диалог появится после полной
+    // инициализации виджета
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // Показываем диалоговое окно
+      showDialog(
+        // Передаем контекст для правильного позиционирования диалога
+        context: context,
+        // Запрещаем закрытие диалога при клике вне его области
+        barrierDismissible: false,
+        // Функция построения содержимого диалога
+        builder: (BuildContext context) {
+          // Возвращаем виджет AlertDialog с информацией
+          // об окончании игры
+          return AlertDialog(
+            // Заголовок диалога
+            title: const Text('Game Over'),
+            // Текст с количеством набранных очков
+            content: Text('Your score: $scores'),
+            // Список кнопок действий (пока пустой)
+            actions: [
+              Text('Начать заново?'),
+              FilledButton(
+                onPressed: () async {
+                  Navigator.of(context).pop();
+                  await Future.delayed(Duration(milliseconds: 500));
+                  game = Game(onGameOver: _showGameOverDialog);
+                  _showStartDialog();
+                  game.start(
+                    onUpdate: () {
+                      setState(() {});
+                    },
+                  );
+                },
+                child: Text('Да'),
+              ),
+              FilledButton.tonal(
+                onPressed: () {
+                  exit(0);
+                },
+                child: Text('Нет'),
+              ),
+            ],
+          );
+        },
+      );
+    });
+  }
+
+  void _showStartDialog() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      showDialog(
+          context: context,
+          builder: (BuildContext context) {
+            return AlertDialog(
+              title: Text('Выберите уровень сложности'),
+              content: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  ElevatedButton(
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        game.level = 1;
+                        game.isPaused = false;
+                      },
+                      child: Text('1')),
+                  ElevatedButton(
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        game.level = 2;
+                        game.isPaused = false;
+                      },
+                      child: Text('2')),
+                  ElevatedButton(
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        game.level = 3;
+                        game.isPaused = false;
+                      },
+                      child: Text('3')),
+                ],
+              ),
+            );
+          });
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+
+    game = Game(onGameOver: _showGameOverDialog);
+
+    _showStartDialog();
+
+    game.start(
+      onUpdate: () {
+        setState(() {});
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Focus(
+      autofocus: true,
+      onKeyEvent: (FocusNode node, KeyEvent event) {
+        // Обработка нажатий клавиш
+        // Обрабатываем как нажатие, так и удержание клавиши
+        if (event is KeyDownEvent || event is KeyRepeatEvent) {
+          game.board.keyboardEventHandler(event.logicalKey.keyId);
+          setState(() {});
+          return KeyEventResult.handled;
+        }
+        // Если событие не обработано, возвращаем ignored
+        return KeyEventResult.ignored;
+      },
+      child: Align(
+        alignment: Alignment.center,
+        // Получаем размеры виджета
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final board = game.board.mainBoard;
+            // Вычисляем размер клетки поля
+            double blockSize = min(
+              constraints.maxWidth / board[0].length,
+              constraints.maxHeight / board.length,
+            );
+
+            return Column(
+              children: <Widget>[
+                CustomPaint(
+                  painter: _GamePainter(board, blockSize),
+                  size: Size(
+                    board[0].length * blockSize,
+                    board.length * blockSize,
+                  ),
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: <Widget>[
+                    ElevatedButton(
+                        onPressed: () {
+                          game.isPaused = !game.isPaused;
+                        },
+                        child: Text(game.isPaused ? 'Продолжить' : 'Пауза')),
+                    Text('Score: ${game.score}'),
+                    Column(
+                      children: <Widget>[
+                        const Text('Next'),
+                        const SizedBox(
+                          height: 4,
+                        ),
+                        CustomPaint(
+                          painter: _NextBlockPainter(
+                              game.nextBlock.matrix, blockSize / 4),
+                          size: Size(
+                            game.nextBlock.matrix[0].length * (blockSize / 4),
+                            game.nextBlock.matrix.length * (blockSize / 4),
+                          ),
+                        ),
+                      ],
+                    ),
+                    ElevatedButton(
+                        onPressed: () {
+                          game.gameOver();
+                        },
+                        child: Text('Выход')),
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
