@@ -1,99 +1,117 @@
 // blocks.dart
 import 'dart:math';
+import 'dart:ui';
+
+import 'package:flutter/material.dart';
 
 import 'block.dart';
 export 'block.dart';
 
 final class IBlock extends Block {
-  IBlock()
+  IBlock({Color color = Colors.red})
       : super([
           [0, 0, 0, 0],
           [1, 1, 1, 1],
           [0, 0, 0, 0],
           [0, 0, 0, 0],
-        ]);
+        ], 'IBlock', color);
 }
 
 final class OBlock extends Block {
-  OBlock()
+  OBlock({Color color = Colors.red})
       : super([
           [0, 0, 0, 0],
           [0, 1, 1, 0],
           [0, 1, 1, 0],
           [0, 0, 0, 0],
-        ]);
+        ], 'OBlock', color);
 }
 
 final class TBlock extends Block {
-  TBlock()
+  TBlock({Color color = Colors.red})
       : super([
           [0, 0, 0, 0],
           [1, 1, 1, 0],
           [0, 1, 0, 0],
           [0, 0, 0, 0],
-        ]);
+        ], 'TBlock', color);
 }
 
 final class LBlock extends Block {
-  LBlock()
+  LBlock({Color color = Colors.red})
       : super([
           [0, 0, 0, 0],
           [1, 1, 1, 0],
           [1, 0, 0, 0],
           [0, 0, 0, 0],
-        ]);
+        ], 'LBlock', color);
 }
 
 final class JBlock extends Block {
-  JBlock()
+  JBlock({Color color = Colors.red})
       : super([
           [0, 0, 0, 0],
           [1, 1, 1, 0],
           [0, 0, 1, 0],
           [0, 0, 0, 0],
-        ]);
+        ], 'JBlock', color);
 }
 
 final class SBlock extends Block {
-  SBlock()
+  SBlock({Color color = Colors.red})
       : super([
           [0, 0, 0, 0],
           [0, 1, 1, 0],
           [1, 1, 0, 0],
           [0, 0, 0, 0],
-        ]);
+        ], 'SBlock', color);
 }
 
 final class ZBlock extends Block {
-  ZBlock()
+  ZBlock({Color color = Colors.red})
       : super([
           [0, 0, 0, 0],
           [1, 1, 0, 0],
           [0, 1, 1, 0],
           [0, 0, 0, 0],
-        ]);
-}
-Block getNewRandomBlock() {
-  return _defBlocks[Random().nextInt(_defBlocks.length)].copyWith();
+        ], 'ZBlock', color);
 }
 
-final _defBlocks = [
-  OBlock(),
-  IBlock(),
-  IBlock()..rotate(),
-  LBlock(),
-  LBlock()..rotate(),
-  JBlock(),
-  JBlock()..rotate(),
-  TBlock(),
-  TBlock()..rotate(),
-  TBlock()..rotate()..rotate(),
-  TBlock()..rotate()..rotate()..rotate(),
-  SBlock(),
-  SBlock()..rotate(),
-  SBlock()..rotate()..rotate(),
-  SBlock()..rotate()..rotate()..rotate(),  ZBlock(),
-  ZBlock()..rotate(),
-  ZBlock()..rotate()..rotate(),
-  ZBlock()..rotate()..rotate()..rotate(),
-];
+final class NBlock extends Block {
+  NBlock({Color color = Colors.red})
+      : super([
+          [0, 0, 0, 0],
+          [1, 1, 1, 1],
+          [0, 1, 1, 0],
+          [0, 0, 0, 0],
+        ], 'NBlock', color);
+}
+
+Block getNewRandomBlock() {
+  return defBlocks[Random().nextInt(defBlocks.length)].copyWith();
+}
+
+void addBlockInDef(Block block) {
+  defBlocks.add(block);
+  defBlocks.add(block..rotate());
+  defBlocks.add(block
+    ..rotate()
+    ..rotate());
+  defBlocks.add(block
+    ..rotate()
+    ..rotate()
+    ..rotate());
+  // }
+  print(defBlocks.length);
+}
+
+void deleteBlockInDef(Block block) {
+  defBlocks.removeWhere((e) => e.name == block.name);
+  print(defBlocks.length);
+}
+
+void clearDef() {
+  defBlocks.clear();
+}
+
+final defBlocks = [];

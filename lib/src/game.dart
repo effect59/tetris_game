@@ -1,10 +1,10 @@
 // game.dart
 import 'dart:async';
-
+import 'package:flutter/material.dart';
 import 'blocks/blocks.dart';
 import 'board.dart';
 
-final class Game {
+final class Game extends ChangeNotifier {
   late Board board;
 
   late Block currentBlock; // текущий блок
@@ -12,8 +12,9 @@ final class Game {
 
   bool _isGameOver = false;
   int score = 0;
-  bool isPaused = true;
-  int level = 1;
+
+  bool isPaused = false;
+  int _level = 1;
 
   final Function(String scores) onGameOver;
 
@@ -28,66 +29,85 @@ final class Game {
       updateBlock: updateBlock,
       gameOver: gameOver,
     );
-    keyboardEventHandler();
   }
 
-  // Метод обновления блока фигуры
+  /// Текущий уровень
+  int get level => _level;
+
+  set level(int lvl) {
+    _level = lvl.clamp(1, 3);
+  }
+
+  /// Вычисляем задержку падения блока в зависимости от уровня
+  int get stepDelay => 500 ~/ _level;
+
+  /// Обновление текущего блока
   void updateBlock(Block block) {
     currentBlock = block;
+    notifyListeners();
   }
 
-  // Метод обновления счета
+  /// Обновление счета и уровня
   void updateScore() {
     score += 10;
-    level = switch (score) {
-      < 50 => 1,
-      < 100 => 2,
-      _ => 3,
-    };
-    switch (score) {
-      case < 50:
-        level = 1;
-      case < 100 when level == 1:
-        level = 2;
-      case >= 100 when level == 2:
-        level = 3;
+
+    // Устанавливаем уровень по score
+    if (score < 50) {
+      _level = 1;
+    } else if (score < 100) {
+      _level = 2;
+    } else {
+      _level = 3;
     }
+
+    notifyListeners();
   }
 
-  // Метод генерации новой фигуры
+  /// Генерация нового блока
   Block newBlock() {
     currentBlock = nextBlock;
     nextBlock = getNewRandomBlock();
     return currentBlock;
   }
 
-  // Метод для установки прослушивания нажатий клавиш
-  // и передачи ASCII-кода нажатой клавиши на уровень ниже
-  void keyboardEventHandler() {}
-
-  // Метод запуска игры
-  Future<void> start({required onUpdate}) async {
-    // Запускаем игровой цикл
-    while (!isGameOver) {
+  /// Метод запуска игрового цикла
+  Future<void> start() async {
+    while (!_isGameOver) {
       nextStep();
-      printScore();
-      await Future.delayed(Duration(milliseconds: 500 ~/ level));
-      onUpdate();
+      await Future.delayed(Duration(milliseconds: stepDelay));
     }
 
     onGameOver(score.toString());
   }
 
-  // Метод вывода текущего счета в игре
-  void printScore() {}
+  /// Перезапуск игры
+  Future<void> restart() async {
+    _isGameOver = false;
+    score = 0;
+    _level = 1;
+
+    currentBlock = getNewRandomBlock();
+    nextBlock = getNewRandomBlock();
+
+    board = Board(
+      currentBlock: currentBlock,
+      newBlockFunc: newBlock,
+      updateScore: updateScore,
+      updateBlock: updateBlock,
+      gameOver: gameOver,
+    );
+
+    start();
+  }
 
   bool get isGameOver => _isGameOver;
 
   void gameOver() {
     _isGameOver = true;
+    onGameOver(score.toString());
   }
 
-  // Метод обработки шага игрового цикла
+  /// Игровой шаг
   void nextStep() {
     if (!isPaused) {
       var x = currentBlock.x;
@@ -101,6 +121,7 @@ final class Game {
         board.newBlock();
         board.drawBoard();
       }
+      notifyListeners();
     }
   }
 }

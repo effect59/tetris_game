@@ -1,8 +1,14 @@
 // block.dart
 // Базовый класс блока, хранящего в себе игровую фигуру
+
+import 'package:flutter/material.dart';
+
 base class Block {
   int _x; // координаты по x
   int _y; // координаты по y
+  bool use = false; // используем или нет
+  String name;
+  Color color;
 
   // Двумерный массив 4х4, для хранения игровой фигуры
   List<List<int>> _block = List.generate(
@@ -11,7 +17,7 @@ base class Block {
   );
 
   // Конструктор
-  Block(this._block, [this._x = 4, this._y = 0]);
+  Block(this._block, this.name, this.color, [this._x = 4, this._y = 0]);
 
   int get x => _x;
   int get y => _y;
@@ -23,14 +29,26 @@ base class Block {
   }
 
   // Метод параметризированного копирования фигуры
-  Block copyWith({int? xParam, int? yParam}) {
+  Block copyWith({
+    int? xParam,
+    int? yParam,
+    String? nameParam,
+    Color? colorParam,
+  }) {
     List<List<int>> tmp = List.generate(4, (_) => List.filled(4, 0));
     for (int i = 0; i < 4; i++) {
       for (int j = 0; j < 4; j++) {
         tmp[i][j] = _block[i][j];
       }
     }
-    return Block(tmp, xParam ?? _x, yParam ?? _y);
+
+    return Block(
+      tmp,
+      nameParam ?? name,
+      colorParam ?? color,
+      xParam ?? _x,
+      yParam ?? _y,
+    );
   }
 
   // Метод поворота
