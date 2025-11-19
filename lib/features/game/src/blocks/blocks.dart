@@ -1,6 +1,5 @@
 // blocks.dart
 import 'dart:math';
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
@@ -92,22 +91,36 @@ Block getNewRandomBlock() {
 }
 
 void addBlockInDef(Block block) {
+  // Всегда добавляем оригинал
   defBlocks.add(block);
-  defBlocks.add(block..rotate());
-  defBlocks.add(block
+
+  if (isFullySymmetric(block.matrix)) {
+    // полностью симметричная фигура → не добавляем повороты
+    return;
+  }
+
+  final horizontal = isSymmetricHorizontal(block.matrix);
+  final vertical = isSymmetricVertical(block.matrix);
+
+  if (horizontal || vertical) {
+    // один поворот
+    defBlocks.add(block.copyWith()..rotate());
+    return;
+  }
+
+  // полностью несимметричная → все 3 поворота
+  defBlocks.add(block.copyWith()..rotate());
+  defBlocks.add(block.copyWith()
     ..rotate()
     ..rotate());
-  defBlocks.add(block
+  defBlocks.add(block.copyWith()
     ..rotate()
     ..rotate()
     ..rotate());
-  // }
-  print(defBlocks.length);
 }
 
 void deleteBlockInDef(Block block) {
   defBlocks.removeWhere((e) => e.name == block.name);
-  print(defBlocks.length);
 }
 
 void clearDef() {
@@ -115,3 +128,37 @@ void clearDef() {
 }
 
 final defBlocks = [];
+
+// Список оригинальных блоков для отображения на экране настроек
+final List<Block> mainBlocks = [
+  OBlock(),
+  IBlock(),
+  TBlock(),
+  LBlock(),
+  JBlock(),
+  SBlock(),
+  ZBlock(),
+  NBlock(),
+];
+
+bool isSymmetricHorizontal(List<List<int>> matrix) {
+  for (int i = 0; i < 4; i++) {
+    for (int j = 0; j < 2; j++) {
+      if (matrix[i][j] != matrix[i][3 - j]) return false;
+    }
+  }
+  return true;
+}
+
+bool isSymmetricVertical(List<List<int>> matrix) {
+  for (int i = 0; i < 2; i++) {
+    for (int j = 0; j < 4; j++) {
+      if (matrix[i][j] != matrix[3 - i][j]) return false;
+    }
+  }
+  return true;
+}
+
+bool isFullySymmetric(List<List<int>> matrix) {
+  return isSymmetricHorizontal(matrix) && isSymmetricVertical(matrix);
+}

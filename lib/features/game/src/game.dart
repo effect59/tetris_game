@@ -1,6 +1,7 @@
 // game.dart
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:tetris/features/game/src/blocks/block_setting.dart';
 import 'blocks/blocks.dart';
 import 'board.dart';
 
@@ -14,7 +15,7 @@ final class Game extends ChangeNotifier {
   int score = 0;
 
   bool isPaused = false;
-  int _level = 1;
+  // int _level = 1;
 
   final Function(String scores) onGameOver;
 
@@ -32,14 +33,14 @@ final class Game extends ChangeNotifier {
   }
 
   /// Текущий уровень
-  int get level => _level;
+  // int get level => _level;
 
-  set level(int lvl) {
-    _level = lvl.clamp(1, 3);
-  }
+  // set level(int lvl) {
+  //   _level = lvl.clamp(1, 3);
+  // }
 
   /// Вычисляем задержку падения блока в зависимости от уровня
-  int get stepDelay => 500 ~/ _level;
+  int get stepDelay => 500 ~/ level;
 
   /// Обновление текущего блока
   void updateBlock(Block block) {
@@ -53,11 +54,11 @@ final class Game extends ChangeNotifier {
 
     // Устанавливаем уровень по score
     if (score < 50) {
-      _level = 1;
+      level = 1;
     } else if (score < 100) {
-      _level = 2;
+      level = 2;
     } else {
-      _level = 3;
+      level = 3;
     }
 
     notifyListeners();
@@ -84,7 +85,7 @@ final class Game extends ChangeNotifier {
   Future<void> restart() async {
     _isGameOver = false;
     score = 0;
-    _level = 1;
+    level = 1;
 
     currentBlock = getNewRandomBlock();
     nextBlock = getNewRandomBlock();

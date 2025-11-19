@@ -4,12 +4,13 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:tetris/app/context_ext.dart';
+import 'package:tetris/app/utils.dart';
+
 import 'package:tetris/main.dart';
-import 'package:tetris/screens/main_menu_screen.dart';
-import 'package:tetris/src/blocks/block.dart';
-import 'package:tetris/src/blocks/blocks.dart';
-import '/src/board.dart';
-import '/src/game.dart';
+
+import 'src/board.dart';
+import 'src/game.dart';
 
 // Класс отрисовки игрового поля
 class _GamePainter extends CustomPainter {
@@ -194,7 +195,11 @@ class _TetrisGameState extends State<TetrisGame> {
       Navigator.pushReplacementNamed(
         context,
         GameRouter.gameOverRoute,
-        arguments: scores,
+        //  arguments: scores,
+      );
+      context.di.userCubit.setScores(
+        Utils.getUsername(context),
+        int.tryParse(scores.toString()) ?? 0,
       );
     });
 
@@ -205,9 +210,9 @@ class _TetrisGameState extends State<TetrisGame> {
 
   @override
   Widget build(BuildContext context) {
-    final args = ModalRoute.of(context)?.settings.arguments ?? 1;
-    final level = int.tryParse(args.toString()) ?? 1;
-    game.level = level;
+    // final args = ModalRoute.of(context)?.settings.arguments ?? 1;
+    // final level = int.tryParse(args.toString()) ?? 1;
+    // game.level = level;
     return ListenableBuilder(
         listenable: game,
         builder: (context, _) {
@@ -223,81 +228,91 @@ class _TetrisGameState extends State<TetrisGame> {
           return Focus(
             autofocus: true,
             onKeyEvent: (FocusNode node, KeyEvent event) {
-              // Обработка нажатий клавиш
-              // Обрабатываем как нажатие, так и удержание клавиши
               if (event is KeyDownEvent || event is KeyRepeatEvent) {
                 game.board.keyboardEventHandler(event.logicalKey.keyId);
                 setState(() {});
                 return KeyEventResult.handled;
               }
-              // Если событие не обработано, возвращаем ignored
               return KeyEventResult.ignored;
             },
-            child: Align(
-              alignment: Alignment.center,
-              // Получаем размеры виджета
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final board = game.board.mainBoard;
-                  // Вычисляем размер клетки поля
-                  double blockSize = min(
-                    constraints.maxWidth / board[0].length,
-                    constraints.maxHeight / board.length,
-                  );
+            child: SafeArea(
+              child: Column(
+                children: [
+                  // Верхняя зона
+                  Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: Text(
+                      'Играет: ${Utils.getUsername(context)}',
+                      style: TextStyle(fontSize: 24),
+                    ),
+                  ),
 
-                  return Column(
-                    children: <Widget>[
-                      CustomPaint(
-                        painter: _GamePainter(
-                            board, blockSize, game.currentBlock.color),
-                        size: Size(
-                          board[0].length * blockSize,
-                          board.length * blockSize,
+                  // Средняя зона — игровое поле
+                  Expanded(
+                    child: Center(
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final board = game.board.mainBoard;
+                          double blockSize = min(
+                            constraints.maxWidth / board[0].length,
+                            constraints.maxHeight / board.length,
+                          );
+
+                          return FittedBox(
+                            fit: BoxFit.contain,
+                            child: CustomPaint(
+                              painter: _GamePainter(
+                                  board, blockSize, game.currentBlock.color),
+                              size: Size(
+                                board[0].length * blockSize,
+                                board.length * blockSize,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+
+                  // Нижняя зона
+                  Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        ElevatedButton(
+                            onPressed: () {
+                              game.isPaused = !game.isPaused;
+                            },
+                            child:
+                                Text(game.isPaused ? 'Продолжить' : 'Пауза')),
+                        Text('Score: ${game.score}'),
+                        Column(
+                          children: [
+                            const Text('Next'),
+                            const SizedBox(height: 4),
+                            CustomPaint(
+                              painter: _NextBlockPainter(
+                                game.nextBlock.matrix,
+                                20, // здесь размер можно подгонять
+                                game.nextBlock.color,
+                              ),
+                              size: Size(
+                                game.nextBlock.matrix[0].length * 20,
+                                game.nextBlock.matrix.length * 20,
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: <Widget>[
-                          ElevatedButton(
-                              onPressed: () {
-                                game.isPaused = !game.isPaused;
-                                print(game.currentBlock.color);
-                                print(IBlock().name);
-                              },
-                              child:
-                                  Text(game.isPaused ? 'Продолжить' : 'Пауза')),
-                          Text('Score: ${game.score}'),
-                          Column(
-                            children: <Widget>[
-                              const Text('Next'),
-                              const SizedBox(
-                                height: 4,
-                              ),
-                              CustomPaint(
-                                painter: _NextBlockPainter(
-                                  game.nextBlock.matrix,
-                                  blockSize / 4,
-                                  game.nextBlock.color,
-                                ),
-                                size: Size(
-                                  game.nextBlock.matrix[0].length *
-                                      (blockSize / 4),
-                                  game.nextBlock.matrix.length *
-                                      (blockSize / 4),
-                                ),
-                              ),
-                            ],
-                          ),
-                          ElevatedButton(
-                              onPressed: () {
-                                game.gameOver();
-                              },
-                              child: Text('Выход')),
-                        ],
-                      ),
-                    ],
-                  );
-                },
+                        ElevatedButton(
+                            onPressed: () {
+                              game.gameOver();
+                            },
+                            child: Text('Выход')),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           );

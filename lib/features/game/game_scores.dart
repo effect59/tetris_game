@@ -1,6 +1,5 @@
 // base_url/3/tetris/lib/src/game_scores.dart
 import 'package:flutter/material.dart';
-import 'package:tetris/src/blocks/blocks.dart';
 
 // Виджет для отображения количества набранных очков
 // и кнопки для перезапуска игры после завершения игры
@@ -31,7 +30,7 @@ class GameScores extends StatelessWidget {
             ElevatedButton(
               onPressed: () {
                 onRestart();
-                clearDef();
+                // clearDef();
               },
               child: Text('В главное меню'),
             ),
